@@ -1,0 +1,65 @@
+import telebot
+import random
+
+bot = telebot.TeleBot("ВАШ ТОКЕН")  
+
+
+@bot.message_handler(commands=['start'])
+def start_message(message):
+    bot.send_message(message.chat.id, "Привет! 👋 Я твой помощник-бот. Напиши /info, чтобы узнать, какие у меня еще есть команды.")
+
+
+@bot.message_handler(commands=['info'])
+def info_message(message):
+    commands = (
+        "📋 Вот что я умею:\n"
+        "/start — Приветствие\n"
+        "/info — Все команды\n"
+        "/coin — Подбросить монетку\n"
+        "/quiz — Викторина \n"
+        "/weather — Фейковый прогноз погоды "
+    )
+    bot.send_message(message.chat.id, commands)
+
+
+@bot.message_handler(commands=['coin'])
+def coin_flip(message):
+    result = random.choice(["Орел", "Решка"])
+    bot.send_message(message.chat.id, "🪙 Выпало: " + result)
+
+
+
+@bot.message_handler(commands=['quiz'])
+def send_quiz(message):
+    question = "Какой язык программирования используется для написания этого бота?"
+    options = ["Python", "Java", "C++", "HTML"]
+    correct_answer = "Python"
+
+    markup = telebot.types.ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+    for option in options:
+        markup.add(option)
+
+    msg = bot.send_message(message.chat.id, question, reply_markup=markup)
+    bot.register_next_step_handler(msg, lambda m: check_answer(m, correct_answer))
+
+def check_answer(message, correct_answer):
+    if message.text == correct_answer:
+        bot.send_message(message.chat.id, "✅ Правильно!")
+    else:
+        bot.send_message(message.chat.id, "❌ Неправильно. Правильный ответ: " + correct_answer)
+
+
+@bot.message_handler(commands=['weather'])
+def fake_weather(message):
+    msg = bot.send_message(message.chat.id, "🌍 Введи название города:")
+    bot.register_next_step_handler(msg, send_fake_weather)
+
+def send_fake_weather(message):
+    city = message.text.strip()
+    temperature = random.randint(-10, 35)
+    condition = random.choice(["солнечно ☀️", "дождь 🌧️", "облачно ☁️", "снег ❄️", "ветрено 🌬️"])
+    reply = "Прогноз для города {}:\n{}°, {}".format(city, temperature, condition)
+    bot.send_message(message.chat.id, reply)
+
+
+bot.polling()
